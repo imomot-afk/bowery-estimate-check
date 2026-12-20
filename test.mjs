@@ -21,5 +21,20 @@ for (const project of data) {
   assert(page.includes("/video/" + project.slug + "/?t=" + (60 * minutes + seconds)));
   assert.equal(new Set(project.items).size, 5);
 }
-assert.equal(page.match(/<select /g).length, 50);
-console.log("Проверены 25 сочетаний, 5 видео и 50 полей двух смет.");
+assert.equal(page.match(/<td><select /g).length, 50);
+assert.equal(page.match(/id="recipient"/g).length, 1);
+const draft = runInNewContext("(" + logic.slice(logic.indexOf("function draft"), logic.indexOf("let current;")) + ")");
+const items=data[0].items;
+for(let n=0; n<5**5; n++) {
+  const values=items.map((_,i)=>Math.floor(n/5**i)%5);
+  const msg=draft(items,values);
+  assert.equal(Boolean(msg),values.some(v=>![1,4].includes(v)));
+  items.forEach((item,i)=>assert.equal(msg.includes(item),![1,4].includes(values[i])));
+  assert(!msg.includes("undefined"));
+}
+assert(draft(items,[1,1,1,2,1]).includes("стоит отдельно"));
+assert(draft(items,[1,1,1,3,1]).includes("Кто возьмёт"));
+assert(!draft(items,[0,1,2,3,4]).includes("Не нужно"));
+console.log("Проверены 25 сочетаний, 5 видео, 50 полей и 3125 вариантов сообщения.");
+assert.equal((draft(items,[0,0,0,0,0]).match(/В каких строках/g)||[]).length,1);
+assert.equal((draft(items,[0,0,0,0,0]).match(/\n• /g)||[]).length,5);
