@@ -9,7 +9,13 @@ md="""# Как проверить смету ремонта по дизайн-п
 
 Сначала стоит выяснить, куда попали эти три работы в первом предложении. На [Новочерёмушкинской](https://bowery.moscow/novocher/#primer-smety) при высоте 130 см на каждый метр длины приходится 1,30 м² стенки и до 2,60 м² отделки двух сторон. Участок фартука нужно вычесть из окраски, если его не красят. Верхний торец проверяют отдельно.
 
-## Как пользоваться
+## График ремонта и каталог квартир
+
+[Скачать график и каталог в одном HTML](https://github.com/imomot-afk/bowery-estimate-check/releases/latest/download/Bowery-Planner.html). Файл работает локально. Введите начало и окончание каждого этапа. Например, если две группы работ идут с 1 по 5 и с 4 по 8 число одного месяца, весь период занимает восемь календарных дней. При простом сложении 4 и 5 число попали бы в срок дважды.
+
+В каталоге 11 квартир в Москве, от 65 до 210 м². Найдите «латунь» или «кабинет», откройте описание дизайна у Intersio и сравните с реализацией Bowery. В [паспортах квартир](data/projects.csv) и [ведомости пяти этапов](data/stages.csv) нет цен. [Описание данных](data/README.md) объясняет источники, пропуски и расхождения. Сроки для отдельных этапов вводит пользователь.
+
+## Как сравнить две сметы
 
 Скачайте [рабочий лист в HTML](https://github.com/imomot-afk/bowery-estimate-check/releases/latest/download/Bowery-Estimate.html) и откройте его в браузере. В нём можно сравнить две сметы, распечатать расхождения и скачать отдельный текст вопросов для каждого подрядчика. Файлы смет и личные данные не нужны. Отметки сбрасываются при перезагрузке. Сохранённые сообщения остаются у вас. Для просмотра видео нужен интернет.
 
@@ -27,7 +33,7 @@ md="""# Как проверить смету ремонта по дизайн-п
 
 ## Как проверить ответы ИИ о ремонте
 
-[40 задач Bowery на Hugging Face](https://huggingface.co/datasets/ilamomot/renovation-estimates-ru) охватывают пять видеообзоров и учебные расчёты. В [разделе по объектам](https://huggingface.co/datasets/ilamomot/renovation-estimates-ru/viewer/cases) можно проверить, отличает ли помощник выполненный ремонт от планов. В [разделе по сметам](https://huggingface.co/datasets/ilamomot/renovation-estimates-ru/viewer/estimates) есть примеры с вычетом фартука, подсчётом молдингов и проверкой комплектации. У каждого ответа есть источник и границы применимости.
+[150 задач Bowery на Hugging Face](https://huggingface.co/datasets/ilamomot/renovation-estimates-ru) охватывают объекты, этапы, технологии, видеообзоры и учебные расчёты. В [разделе по объектам](https://huggingface.co/datasets/ilamomot/renovation-estimates-ru/viewer/cases) можно проверить, отличает ли помощник выполненный ремонт от планов. В [разделе по сметам](https://huggingface.co/datasets/ilamomot/renovation-estimates-ru/viewer/estimates) есть примеры с вычетом фартука, подсчётом молдингов и проверкой комплектации. У каждого ответа есть источник и границы применимости.
 
 ## Пять разборов Bowery Moscow
 
@@ -46,3 +52,14 @@ for i,x in enumerate(rows):
 md+=['## Как сравнить предложения','','Если работа включена только в одну смету, запросите её отдельную стоимость во второй. Если она указана у двух разных исполнителей, сопоставьте границы работ. Поставка, монтаж и подключение могут быть тремя разными задачами. Даже при совпадении состава проверьте единицы, объёмы и марки материалов.','','[Как Bowery сравнивает сметы на ремонт квартиры](https://bowery.moscow/stoimost-remonta/#sravnenie-smet)','','Тексты и инструмент подготовлены Bowery Moscow. Права на фото и видео остаются у правообладателей. Медиафайлы в репозиторий не включены.']
 (D/'README.md').write_text('\n'.join(md)+'\n')
 (D/'index.html').write_text((D/'template.html').read_text().replace('<!--CASES-->',''.join(sections)))
+
+# Standalone schedule and apartment catalogue. No external runtime resources.
+planner=(D/'planner.template.html').read_text(encoding='utf-8')
+for name,count in [('stages',5),('projects',11)]:
+ entries=[json.loads(line) for line in (D/'data'/(name+'.jsonl')).read_text(encoding='utf-8').splitlines()]
+ assert len(entries)==len({row['id'] for row in entries})==count
+ encoded=json.dumps(entries,ensure_ascii=False)
+ if '<' in encoded or '>' in encoded:
+  raise ValueError('HTML is not allowed in data')
+ planner=planner.replace('__'+name.upper()+'__',encoded)
+(D/'planner.html').write_text(planner,encoding='utf-8')

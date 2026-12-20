@@ -38,3 +38,28 @@ assert(!draft(items,[0,1,2,3,4]).includes("Не нужно"));
 console.log("Проверены 25 сочетаний, 5 видео, 50 полей и 3125 вариантов сообщения.");
 assert.equal((draft(items,[0,0,0,0,0]).match(/В каких строках/g)||[]).length,1);
 assert.equal((draft(items,[0,0,0,0,0]).match(/\n• /g)||[]).length,5);
+const planner=readFileSync(new URL("./planner.html", import.meta.url),"utf8");
+const js=planner.split("<script>")[1].split("</script>")[0];
+new Script(js);
+const calendar=runInNewContext("("+js.slice(js.indexOf("function calendar("),js.indexOf("function refresh("))+")");
+assert.equal(calendar([[],[]]),null);
+assert.throws(()=>calendar([[4,2]]));
+assert.equal(calendar([[4,4]]).span,1);
+for (let i=0;i<500;i++){
+ const arr=Array.from({length:5},(_,k)=>{const a=(i*(k+1)+7*k)%30;return [a,a+(k+i)%8]});
+ const days=new Set(arr.flatMap(([a,b])=>Array.from({length:b-a+1},(_,n)=>a+n)));
+ const r=calendar(arr);
+ assert.equal(r.active,days.size);
+ assert.equal(r.span,Math.max(...days)-Math.min(...days)+1);
+ assert.equal(r.gap,r.span-r.active);
+ assert.equal(r.extra,arr.reduce((s,[a,b])=>s+b-a+1,0)-days.size);
+}
+const loadRows=name=>readFileSync(new URL("./data/"+name+".jsonl",import.meta.url),"utf8").trim().split("\n").map(line=>JSON.parse(line));
+const apartments=loadRows("projects"),stages=loadRows("stages"),practice=loadRows("practice");
+assert.equal(apartments.filter(x=>x.plan_url).length,5);
+assert.equal(apartments.reduce((s,x)=>s+x.area_m2,0),1301);
+assert.equal(stages.flatMap(x=>x.work).length,33);
+assert.equal(new Set(practice.map(x=>x.question)).size,110);
+assert.equal(new Set(practice.map(x=>x.id)).size,110);
+assert(practice.every(x=>x.source.startsWith('https://')&&x.answer&&x.scope));
+console.log("Проверены 500 графиков, 11 объектов, 33 позиции ведомости и 110 вопросов.");
